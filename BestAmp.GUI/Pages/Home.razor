@@ -29,22 +29,23 @@
         }
     }
 </div>
-<main>
+<main @onmousemove="@OnDrag" @onmouseup="@OnDragEnd" @onmouseleave="@OnDragEnd">
     <div id="header">
         <div class="control-row">
             <div class="control-item">
-                <div>
+                <div class="profile-area">
                     <input id="profileName" type="text" maxlength="32" size="16" @bind="ProfileNameInput" />
-                    <button @onclick="OnSaveProfile">Save</button>
-                </div>
-                <span class="control-label">Profile</span>
-                <select id="currentProfile" disabled="@(!Initialized)" @bind="CurrentProfile"
+                    <button id="saveProfile" class="wide" @onclick="OnSaveProfile">Save Profile</button>
+                    <span class="control-label">Profile</span>
+                    <select id="currentProfile" disabled="@(!Initialized)" @bind="CurrentProfile"
                         @bind:after="OnProfileChanged">
-                    @foreach (var profile in Profiles)
-                    {
-                        <option value=@profile.Key>@profile.Key</option>
-                    }
-                </select>
+                        @foreach (var profile in Profiles)
+                        {
+                            <option value=@profile.Key>@profile.Key</option>
+                        }
+                    </select>
+                    
+                </div>
             </div>
 
             <div class="control-spacer"></div>
@@ -53,7 +54,10 @@
             {
                 <div class="control-item">
                     <span class="control-input">
-                        <img src="@DIAL_ICON" alt="Dial" />
+                        <img id="img@(dial.Label)" @ref="@(dial.me)" src="@DIAL_ICON" alt="Dial" draggable="false"
+                            style="@($"transform: rotate({GetDialRotation(DraggedDial?.Label == dial.Label ? (float)DraggedOffset! : dial.Value)}deg)")"
+                            @onmousedown="@((args) => OnDragStart(args, dial))"
+                        />
                         <span class="control-label">@dial.Label</span>
                         @if (dial.Label == "Voice")
                         {
@@ -66,8 +70,8 @@
                         }
                         else
                         {
-                            <input id="@dial.Label" type="number" step="any" min=0 max=10 disabled="@(!Initialized)"
-                                   @bind="dial.Value" @bind:after="SendDials" />
+                            <input id="@dial.Label" type="number" step="any" min=0 max=MAX_DIAL_VALUE disabled="@(!Initialized)"
+                                   @bind="dial.Value" @bind:after="SendDials"/>
                         }
                     </span>
                 </div>
@@ -78,10 +82,11 @@
                     <img src="@SETTINGS_ICON" alt="Settings" />
                     <span class="control-label">Settings</span>
                     @{
-                        string buttonLabel = SettingsOpen ? "Save" : "Open";
+                        string buttonLabel = SettingsOpen ? "Close" : "Open";
                     }
-                    <input type="button" disabled="@(!Initialized)" @onclick="@(() => ToggleSettings(true))"
-                           value=@buttonLabel />
+                    <button class="wide" disabled="@(!Initialized)" @onclick="@(() => ToggleSettings())">
+                        @buttonLabel
+                    </button>
                 </span>
             </div>
         </div>
@@ -92,7 +97,6 @@
         {
             <div class="settings-container">
                 <section class="settings-panel">
-                    <input class="control-button" type="button" @onclick="@(() => ToggleSettings())" value="X" />
                     <div class="settings-row extend-to-end">
                         <label for="hostApi">Host API</label>
                         <select id="hostApi" disabled="@(!Initialized)" @bind="Settings.HostApi"
@@ -146,14 +150,22 @@
                             }
                         </select>
                     </div>
+                    <div class="settings-row extend-to-end">
+                        <label></label>
+                        <button class="wide" @onclick="@(() => ToggleSettings(save: true))">
+                            Apply All
+                        </button>
+                    </div>
                 </section>
             </div>
-        }
-        <div class="bestamp-logo">
-            <div class="bestamp-logo-parent">
-                <h1>BestAmp</h1>
+        } 
+        else
+        {
+            <div class="bestamp-logo">
+                <div class="bestamp-logo-parent"><h1>BestAmp</h1></div>
             </div>
-        </div>
+            <div class="gold-border"></div>
+        }
     </div>
 </main>
 
@@ -162,6 +174,9 @@
     /// This object is to be injected into the JS Runtime so it can call the functions here
     /// </summary>
     private DotNetObjectReference<Home>? callback;
+    
+    // Hardcoded constants
+    private const int MAX_DIAL_VALUE = 10;
 
     // File Paths
     private const string DIAL_ICON = "dial.png";
@@ -216,6 +231,8 @@
         { UserPrefs.DEFAULT, new UpdateAmpValuesRequest() }
     };
     private string ProfileNameInput { get; set; } = UserPrefs.DEFAULT;
+    private DialKnob? DraggedDial { get; set; } = null;
+    private float? DraggedOffset { get; set; } = 0;
 
 
     /// <summary>
@@ -459,6 +476,39 @@
         await OnProfileChanged();
     }
 
+    private void OnDragStart(MouseEventArgs args, DialKnob dial)
+    {
+        DraggedDial = dial;
+        DraggedOffset = dial.Value;
+    }
+
+    private void OnDrag(MouseEventArgs args)
+    {
+        if (DraggedDial is null || DraggedOffset is null)
+        {
+            return;
+        }
+
+        DraggedOffset -= (float) args.MovementY * 0.1f;
+        DraggedOffset = Math.Max(0, Math.Min(MAX_DIAL_VALUE, (float)DraggedOffset));
+        DraggedDial.Value = (int) DraggedOffset;
+        CaptureDials();
+    }
+
+    private async void OnDragEnd(MouseEventArgs args)
+    {
+        if (DraggedDial is null)
+        {
+            return;
+        }
+
+        DraggedDial = null;
+        DraggedOffset = null;
+        await SendDials();
+    }
+
+    private static double GetDialRotation(float value) => (30 * value) - 270;
+
     private async Task ToggleSettings(bool save = false)
     {
         if (SettingsOpen)
@@ -638,5 +688,6 @@
     {
         public string Label { get; } = label;
         public int Value { get; set; }
+        public ElementReference me { get; set; }
     }
 }
