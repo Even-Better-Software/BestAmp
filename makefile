@@ -32,7 +32,7 @@ all: audio-engine gui app run
 
 publish: NET_FLAGS += publish
 publish: BDIR = Release
-publish: audio-engine gui app publish
+publish: audio-engine gui app publish-files
 
 debug: NET_FLAGS += build --configuration Debug
 debug: AE_ARGS += debug
@@ -41,13 +41,13 @@ debug: audio-engine gui app run-debug
 
 
 audio-engine:
-> (cd $(AE); make $(AE_ARGS); cd ../)
+> (cd $(AE) && make $(AE_ARGS))
 
 gui:
-> (cd $(GUI); $(NET) publish; cd ../)
+> (cd $(GUI) && $(NET) publish)
 
 app: audio-engine gui
-> (cd $(APP); $(NET) $(NET_FLAGS); cd ../)
+> (cd $(APP) && $(NET) $(NET_FLAGS))
 > cp $(AE_DP) $(AE_CU) $(APP)/bin/$(BDIR)/$(NET_VERSION_WIN)/
 > cp $(GUI_WWWROOT) $(APP)/bin/$(BDIR)/$(NET_VERSION_WIN)/ --recursive
 
@@ -65,10 +65,10 @@ clean:
 # > (echo $(GUI)/bin/*; rm $(GUI)/bin/* -rfI)
 # > (echo $(APP)/bin/*; rm $(APP)/bin/* -rfI)
 
-publish: $(DIST)
+publish-files: $(DIST)
 > cp $(APP)/bin/Release/$(NET_VERSION_WIN)/* $(DIST)/ --recursive
 
-clean-publish: $(DIST)
+clean-publish-files: $(DIST)
 > echo "$(DIST)/*"
 > rm $(DIST)/* -rfI
 
