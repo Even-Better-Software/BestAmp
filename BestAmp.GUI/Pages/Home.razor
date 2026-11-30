@@ -33,18 +33,19 @@
     <div id="header">
         <div class="control-row">
             <div class="control-item">
-                <div>
+                <div class="profile-area">
                     <input id="profileName" type="text" maxlength="32" size="16" @bind="ProfileNameInput" />
-                    <button @onclick="OnSaveProfile">Save</button>
-                </div>
-                <span class="control-label">Profile</span>
-                <select id="currentProfile" disabled="@(!Initialized)" @bind="CurrentProfile"
+                    <button id="saveProfile" class="wide" @onclick="OnSaveProfile">Save Profile</button>
+                    <span class="control-label">Profile</span>
+                    <select id="currentProfile" disabled="@(!Initialized)" @bind="CurrentProfile"
                         @bind:after="OnProfileChanged">
-                    @foreach (var profile in Profiles)
-                    {
-                        <option value=@profile.Key>@profile.Key</option>
-                    }
-                </select>
+                        @foreach (var profile in Profiles)
+                        {
+                            <option value=@profile.Key>@profile.Key</option>
+                        }
+                    </select>
+                    
+                </div>
             </div>
 
             <div class="control-spacer"></div>
@@ -81,10 +82,11 @@
                     <img src="@SETTINGS_ICON" alt="Settings" />
                     <span class="control-label">Settings</span>
                     @{
-                        string buttonLabel = SettingsOpen ? "Save" : "Open";
+                        string buttonLabel = SettingsOpen ? "Close" : "Open";
                     }
-                    <input type="button" disabled="@(!Initialized)" @onclick="@(() => ToggleSettings(true))"
-                           value=@buttonLabel />
+                    <button class="wide" disabled="@(!Initialized)" @onclick="@(() => ToggleSettings())">
+                        @buttonLabel
+                    </button>
                 </span>
             </div>
         </div>
@@ -95,7 +97,6 @@
         {
             <div class="settings-container">
                 <section class="settings-panel">
-                    <input class="control-button" type="button" @onclick="@(() => ToggleSettings())" value="X" />
                     <div class="settings-row extend-to-end">
                         <label for="hostApi">Host API</label>
                         <select id="hostApi" disabled="@(!Initialized)" @bind="Settings.HostApi"
@@ -148,6 +149,12 @@
                                 <option>@Math.Pow(2, exp)</option>
                             }
                         </select>
+                    </div>
+                    <div class="settings-row extend-to-end">
+                        <label></label>
+                        <button class="wide" @onclick="@(() => ToggleSettings(save: true))">
+                            Apply All
+                        </button>
                     </div>
                 </section>
             </div>
