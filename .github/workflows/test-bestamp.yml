@@ -1,0 +1,17 @@
+name: Test BestAmp Windows
+
+on:
+  pull_request:
+    branches: [ "dev" ]
+
+jobs:
+  test_audio_engine:
+    name: Audio engine tests
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: make
+      run: |
+        cd BestAmp.AudioEngine
+        make test
