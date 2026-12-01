@@ -1,20 +1,14 @@
 // [WO] GUI message
 namespace BestAmp.GUI.Models;
 
-enum GUIMessageType
+public enum GUIMessageType
 {
     Info,
     Error
 }
 
-class Message
+public class Message(string c, GUIMessageType t = GUIMessageType.Info)
 {
-    public string Content;
-    public GUIMessageType GMType;
-
-    public Message(string c, GUIMessageType t = GUIMessageType.Info)
-    {
-        this.Content = c;
-        this.GMType = t;
-    }
+    public string Content = c;
+    public GUIMessageType GMType = t;
 }

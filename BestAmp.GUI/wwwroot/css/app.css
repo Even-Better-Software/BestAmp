@@ -9,18 +9,62 @@
 }
 
 :root {
+    --bg: #0f0f0f;
     --test: "test";
     --test-c: #F00;
     --gray: #222;
-
     --bad: #F00;
     --ok: #26b050;
+}
+
+input, select, option, button {
+    border-color: black;
+    border-style: solid;
+    border-radius: 6px;
+    border-width: 1px;
+    background-color: var(--gray);
+    color: white;
+    padding: 0.2rem 0.4rem 0.2rem 0.4rem;
+    height: 1.9rem;
+}
+
+/* hide the up/down arrows that can't seem to be customized */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+button {
+    border-radius: 16px;
+    background-color: #333;
+    border-color: hsl(43, 8%, 65%);
+    color: hsl(36, 4%, 77%);
+}
+
+.wide {
+    width: 6rem;
+}
+
+input:focus, select:focus, button:hover {
+    border-color: #ffbf35;
+    color: white;
+    outline: none;
+}
+
+option:hover {
+    background-color: #444;
+    padding: 0.2rem 0 0.3rem 0;
+}
+
+label {
+    font-weight: 800;
 }
 
 html {
     overflow: hidden;
     color: #FFF;
-    background-color: #000;
+    background-color: var(--bg);
 
     box-sizing: border-box;
     height: 100%; width: 100%;

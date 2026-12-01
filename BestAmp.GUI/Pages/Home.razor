@@ -7,7 +7,7 @@
 @using BestAmp.GUI.Models
 
 <div class="error-message-container">
-    @foreach (var message in messages) {
+    @foreach (var message in Messages) {
         @if (message.GMType == GUIMessageType.Info)
         {
             <div class="message info-message">
@@ -29,22 +29,23 @@
         }
     }
 </div>
-<main>
+<main @onmousemove="@OnDrag" @onmouseup="@OnDragEnd" @onmouseleave="@OnDragEnd">
     <div id="header">
         <div class="control-row">
             <div class="control-item">
-                <div>
+                <div class="profile-area">
                     <input id="profileName" type="text" maxlength="32" size="16" @bind="ProfileNameInput" />
-                    <button @onclick="OnSaveProfile">Save</button>
-                </div>
-                <span class="control-label">Profile</span>
-                <select id="currentProfile" disabled="@(!Initialized)" @bind="CurrentProfile"
+                    <button id="saveProfile" class="wide" @onclick="OnSaveProfile">Save Profile</button>
+                    <span class="control-label">Profile</span>
+                    <select id="currentProfile" disabled="@(!Initialized)" @bind="CurrentProfile"
                         @bind:after="OnProfileChanged">
-                    @foreach (var profile in Profiles)
-                    {
-                        <option value=@profile.Key>@profile.Key</option>
-                    }
-                </select>
+                        @foreach (var profile in Profiles)
+                        {
+                            <option value=@profile.Key>@profile.Key</option>
+                        }
+                    </select>
+                    
+                </div>
             </div>
 
             <div class="control-spacer"></div>
@@ -53,7 +54,10 @@
             {
                 <div class="control-item">
                     <span class="control-input">
-                        <img src="@DIAL_ICON" alt="Dial" />
+                        <img id="img@(dial.Label)" @ref="@(dial.me)" src="@DIAL_ICON" alt="Dial" draggable="false"
+                            style="@($"transform: rotate({GetDialRotation(DraggedDial?.Label == dial.Label ? (float)DraggedOffset! : dial.Value)}deg)")"
+                            @onmousedown="@((args) => OnDragStart(args, dial))"
+                        />
                         <span class="control-label">@dial.Label</span>
                         @if (dial.Label == "Voice")
                         {
@@ -66,8 +70,8 @@
                         }
                         else
                         {
-                            <input id="@dial.Label" type="number" step="any" min=0 max=10 disabled="@(!Initialized)"
-                                   @bind="dial.Value" @bind:after="SendDials" />
+                            <input id="@dial.Label" type="number" step="any" min=0 max=MAX_DIAL_VALUE disabled="@(!Initialized)"
+                                   @bind="dial.Value" @bind:after="SendDials"/>
                         }
                     </span>
                 </div>
@@ -78,10 +82,11 @@
                     <img src="@SETTINGS_ICON" alt="Settings" />
                     <span class="control-label">Settings</span>
                     @{
-                        string buttonLabel = SettingsOpen ? "Save" : "Open";
+                        string buttonLabel = SettingsOpen ? "Close" : "Open";
                     }
-                    <input type="button" disabled="@(!Initialized)" @onclick="@(() => ToggleSettings(true))"
-                           value=@buttonLabel />
+                    <button class="wide" disabled="@(!Initialized)" @onclick="@(() => ToggleSettings())">
+                        @buttonLabel
+                    </button>
                 </span>
             </div>
         </div>
@@ -92,7 +97,6 @@
         {
             <div class="settings-container">
                 <section class="settings-panel">
-                    <input class="control-button" type="button" @onclick="@(() => ToggleSettings())" value="X" />
                     <div class="settings-row extend-to-end">
                         <label for="hostApi">Host API</label>
                         <select id="hostApi" disabled="@(!Initialized)" @bind="Settings.HostApi"
@@ -146,14 +150,22 @@
                             }
                         </select>
                     </div>
+                    <div class="settings-row extend-to-end">
+                        <label></label>
+                        <button class="wide" @onclick="@(() => ToggleSettings(save: true))">
+                            Apply All
+                        </button>
+                    </div>
                 </section>
             </div>
-        }
-        <div class="bestamp-logo">
-            <div class="bestamp-logo-parent">
-                <h1>BestAmp</h1>
+        } 
+        else
+        {
+            <div class="bestamp-logo">
+                <div class="bestamp-logo-parent"><h1>BestAmp</h1></div>
             </div>
-        </div>
+            <div class="gold-border"></div>
+        }
     </div>
 </main>
 
@@ -162,6 +174,9 @@
     /// This object is to be injected into the JS Runtime so it can call the functions here
     /// </summary>
     private DotNetObjectReference<Home>? callback;
+    
+    // Hardcoded constants
+    private const int MAX_DIAL_VALUE = 10;
 
     // File Paths
     private const string DIAL_ICON = "dial.png";
@@ -201,7 +216,7 @@
     // Messages that will be rendered to the user in the GUI
     //      Information about the status of their requests
     //      Generally feedback for the user
-    private List<Message> messages = new List<Message>();
+    private MsgList Messages = new ();
 
     // Properties
     private UpdateAmpValuesRequest Dials { get; set; } = new();
@@ -216,6 +231,8 @@
         { UserPrefs.DEFAULT, new UpdateAmpValuesRequest() }
     };
     private string ProfileNameInput { get; set; } = UserPrefs.DEFAULT;
+    private DialKnob? DraggedDial { get; set; } = null;
+    private float? DraggedOffset { get; set; } = 0;
 
 
     /// <summary>
@@ -236,9 +253,6 @@
 
     protected override Task OnInitializedAsync()
     {
-        @* messages.Add(new Message("test"));
-        messages.Add(new Message("test again")); *@
-
         return base.OnInitializedAsync();
     }
 
@@ -299,7 +313,7 @@
 
                 if (availableApis.Count == 0)
                 {
-                    messages.Add(new Message("BestAmp did not detect any host APIs", GUIMessageType.Error));
+                    Messages.Add(new Message("BestAmp did not detect any host APIs", GUIMessageType.Error));
                     break;
                 }
 
@@ -345,7 +359,7 @@
                 }
                 catch (KeyNotFoundException)
                 {
-                    messages.Add(new Message("Selected Host API became unavailable mid operation", GUIMessageType.Error));
+                    Messages.Add(new Message("Selected Host API became unavailable mid operation", GUIMessageType.Error));
                     break;
                 }
 
@@ -387,12 +401,12 @@
                 if (((UpdatePrefsResponse)response).success)
                 {
                     Console.WriteLine("Updated settings successfully!");
-                    messages.Add(new Message(
+                    Messages.Add(new Message(
                         "Driver and devices settings updated successfully"
                     ));
                 } else {
                     Console.WriteLine("Failed to update amp settings!");
-                    messages.Add(new Message(
+                    Messages.Add(new Message(
                         "The driver / device settings you supplied were invalid",
                         GUIMessageType.Error
                     ));
@@ -404,7 +418,7 @@
 
             case BadResponse.OPCODE:
                 Console.WriteLine("Server replied with generic error.");
-                messages.Add(new Message(
+                Messages.Add(new Message(
                     "There was an error processing your request",
                     GUIMessageType.Error
                 ));
@@ -412,12 +426,12 @@
 
             case UpdateAmpValuesResponse.OPCODE:
                 Console.WriteLine("Updated amp values successfully!");
-                // messages.Add(new Message("Amp values updated successfully"));
+                // messages.Add(new Message("Amp values updated successfully")); // shows up too often, commenting out
                 break;
 
             default:
                 Console.WriteLine($"Handler for opcode {opcode} not found.");
-                // messages.Add(new Message("Invalid action"));
+                // messages.Add(new Message("Invalid action")); // shows up too often, commenting out
                 break;
         }
     }
@@ -459,6 +473,39 @@
         await OnProfileChanged();
     }
 
+    private void OnDragStart(MouseEventArgs args, DialKnob dial)
+    {
+        DraggedDial = dial;
+        DraggedOffset = dial.Value;
+    }
+
+    private void OnDrag(MouseEventArgs args)
+    {
+        if (DraggedDial is null || DraggedOffset is null)
+        {
+            return;
+        }
+
+        DraggedOffset -= (float) args.MovementY * 0.1f;
+        DraggedOffset = Math.Max(0, Math.Min(MAX_DIAL_VALUE, (float)DraggedOffset));
+        DraggedDial.Value = (int) DraggedOffset;
+        CaptureDials();
+    }
+
+    private async void OnDragEnd(MouseEventArgs args)
+    {
+        if (DraggedDial is null)
+        {
+            return;
+        }
+
+        DraggedDial = null;
+        DraggedOffset = null;
+        await SendDials();
+    }
+
+    private static double GetDialRotation(float value) => (30 * value) - 270;
+
     private async Task ToggleSettings(bool save = false)
     {
         if (SettingsOpen)
@@ -474,9 +521,9 @@
 
     private async Task NukeMessage(Message m)
     {
-        if (messages.Contains(m))
+        if (Messages.Contains(m))
         {
-            messages.Remove(m);
+            Messages.Remove(m);
             await InvokeAsync(StateHasChanged);
         }
     }
@@ -552,7 +599,7 @@
         }
         catch (JsonException err)
         {
-            messages.Add(new Message("Problem parsing user preferences", GUIMessageType.Error));
+            Messages.Add(new Message("Problem parsing user preferences", GUIMessageType.Error));
             Console.Error.WriteLine(err.Message);
             return;
         }
@@ -591,18 +638,18 @@
             response.EnsureSuccessStatusCode(); // may throw HttpRequestException
             if (ShowPrefsMsg)
             {
-                messages.Add(new Message("Profile settings saved"));
+                Messages.Add(new Message("Profile settings saved"));
             }
         }
         catch (HttpRequestException err)
         {
             Console.WriteLine(err.Message);
-            messages.Add(new Message("Profile could not be saved", GUIMessageType.Error));
+            Messages.Add(new Message("Profile could not be saved", GUIMessageType.Error));
         }
         catch (JsonException err)
         {
             Console.WriteLine(err.Message);
-            messages.Add(new Message("Profile could not be saved", GUIMessageType.Error));
+            Messages.Add(new Message("Profile could not be saved", GUIMessageType.Error));
         } finally
         {
             ShowPrefsMsg = false;
@@ -638,5 +685,6 @@
     {
         public string Label { get; } = label;
         public int Value { get; set; }
+        public ElementReference me { get; set; }
     }
 }
