@@ -84,6 +84,45 @@ void test_amp_upper_clamp() {
     assert(amp.power == 10);
 }
 
+void test_header_parse_good() {
+    message_t msg = { 0 };
+
+    char buf[8];
+    memset(&buf, 0, sizeof(buf));
+
+
+    int t1 = htonl(UPDATE_PREFS);
+    int t2 = htonl(10);
+
+    memcpy(&buf[0], &t1, 4);
+    memcpy(&buf[4], &t2, 4);
+
+    int r = parseMessage(&msg, buf);
+
+    assert(r == 0);
+
+    assert(msg.type == UPDATE_PREFS);
+    assert(msg.length == 10);
+}
+
+void test_header_parse_bad() {
+    message_t msg = { 0 };
+
+    char buf[8];
+    memset(&buf, 0, sizeof(buf));
+
+    int t1 = htonl(10000);
+    int t2 = htonl(10);
+
+    memcpy(&buf[0], &t1, 4);
+    memcpy(&buf[4], &t2, 4);
+
+    int r = parseMessage(&msg, buf);
+
+    assert(r < 0);
+}
+
+
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
@@ -93,7 +132,11 @@ int main(int argc, char **argv) {
     test_dsp_low_shelf();
     test_dsp_process();
 
+    test_amp_lower_clamp();
+    test_amp_upper_clamp();
 
+    test_header_parse_good();
+    test_header_parse_bad();
 
     printf("All tests passed!\n");
     
