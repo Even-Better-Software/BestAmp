@@ -52,7 +52,6 @@ app: audio-engine gui
 > cp $(GUI_WWWROOT) $(APP)/bin/$(BDIR)/$(NET_VERSION_WIN)/ --recursive
 
 
-
 run:
 > $(APP)/bin/Release/$(NET_VERSION_WIN)/BestAmp.App.exe
 
