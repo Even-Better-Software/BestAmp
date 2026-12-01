@@ -22,7 +22,7 @@ BA_COMMON_O = $(BUILD_DIR)/ba_common.o
 BA_DSP      = $(SRC_DIR)/ba_dsp.c
 BA_DSP_O    = $(BUILD_DIR)/ba_dsp.o
 BA_AMP      = $(SRC_DIR)/ba_amp.c
-BA_AMP_O    = $(BUILDDIR)/ba_amp.o
+BA_AMP_O    = $(BUILD_DIR)/ba_amp.o
 BA_PREFS    = $(SRC_DIR)/ba_prefs.c
 BA_PREFS_O  = $(BUILD_DIR)/ba_prefs.o
 BA_PORTAUDIO_HELPERS    = $(SRC_DIR)/ba_portaudio_helpers.c
@@ -44,8 +44,6 @@ DLL_SRC     = external/portaudio/bin/libportaudio.dll
 DLL_DEST    = $(BUILD_DIR)/libportaudio.dll
 
 
-test: $(TEST_TARGET) $(DLL_DEST)
-> ./$(TEST_TARGET)
 
 all: $(TARGET) $(DLL_DEST)
 
@@ -54,6 +52,9 @@ debug: CFLAGS += -DBA_DEBUG
 debug: $(TARGET) $(DLL_DEST)
 
 stats: $(STATS_TARGET) $(DLL_DEST)
+
+test: $(TEST_TARGET) $(DLL_DEST)
+> ./$(TEST_TARGET)
 
 
 $(BUILD_DIR):

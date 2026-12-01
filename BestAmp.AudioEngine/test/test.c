@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <assert.h>
 #include <ba_dsp.h>
+#include <ba_amp.h>
 #include <stdio.h>
 #include <ba_tcp_messages.h>
 
@@ -57,6 +58,32 @@ void test_dsp_process() {
     }
 }
 
+void test_amp_lower_clamp() {
+    ampValues_t amp = { 0 };
+
+    setAmpGain(&amp, -1);
+    assert(amp.gain == 0);
+    setAmpBass(&amp, -1);
+    assert(amp.bass == 0);
+    setAmpTreble(&amp, -1);
+    assert(amp.treble == 0);
+    setAmpPower(&amp, -1);
+    assert(amp.power == 0);
+} 
+
+void test_amp_upper_clamp() {
+    ampValues_t amp = { 0 };
+
+    setAmpGain(&amp, 11);
+    assert(amp.gain == 10);
+    setAmpBass(&amp, 11);
+    assert(amp.bass == 10);
+    setAmpTreble(&amp, 11);
+    assert(amp.treble == 10);
+    setAmpPower(&amp, 11);
+    assert(amp.power == 10);
+}
+
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
@@ -65,6 +92,8 @@ int main(int argc, char **argv) {
     test_dsp_high_shelf();
     test_dsp_low_shelf();
     test_dsp_process();
+
+
 
     printf("All tests passed!\n");
     
