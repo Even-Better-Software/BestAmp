@@ -67,7 +67,10 @@ clean:
 # > (echo $(APP)/bin/*; rm $(APP)/bin/* -rfI)
 
 publish-files: $(DIST)
-> cp $(APP)/bin/Release/$(NET_VERSION_WIN)/* $(DIST)/ --recursive
+> cp $(AE_DP) $(AE_CU) $(DIST)/ --recursive
+> cp $(GUI_WWWROOT) $(DIST)/ --recursive
+> cp $(APP)/bin/Release/$(NET_VERSION_WIN)/publish/* $(DIST)/ --recursive
+# > cp $(APP)/bin/Release/$(NET_VERSION_WIN)/* $(DIST)/ --recursive
 
 clean-publish-files: $(DIST)
 > echo "$(DIST)/*"
