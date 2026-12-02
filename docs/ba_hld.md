@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 ---
 
 # BestAmp
@@ -342,3 +342,25 @@ direction LR
     Response <|-- HostApisResponse
     DeviceInfo o-- DeviceIdsResponse
 ```
+
+## Development Challenges
+### "One" Binary
+For 2 of the 3 sprints, BestAmp was a collection of 3 different applications. It became a goal of our final sprint, as part of our UI improvements, to unify the 3 applications, though this was not really something we had concrete ideas for in the beginning. Initially we modified what was formerly known as the "Bridge" to spawn the audio engine, act as an HTTP server for the GUI files and automatically open/navigate the users browser to the GUI. This was functional, but the experience still felt a little disjointed. We ended up completely re-working the bridge into what we now refer to as the app, because from the users perspective it is the BestAmp application (users are not interactive with the AudioEngine directly). The Bridge became BestAmp.App, which now centrally manages the AudioEngine & GUI (which it spawns into a windows WebView2 window), providing a very complete & unified user experience.
+
+### Cross-language development
+Splitting the project into C# and C was an interesting trade-off for us. It allowed for the best of both worlds: straightforward hardware interactions and a straightforward user interface. However, it also meant that any task in between those two categories, which would require the C# and C processes to communicate, became a lot more complicated. By implementing and testing the bridge early (now known as BestAmp.App), we at least had a proof of concept showing how low-latency messages could be passed between the processes. Then, by standardising the messages through the protocol seen in our docs, we were able to build message handlers in both languages that could quickly scale up and handle more types of messages as they were added. Soon enough, inter-process communication was no longer a big development concern.
+
+## Future Development
+There are a few technical things that need to fully implemented:
+- Users are unable to select the sample value type (its only `float32` & that's not even a setting that is exposed to the user)
+    - This is not a trivial thing to implement because the arithmetic for the DSP is all done with floats
+    - We are thinking that we would have to come up with a better implementation for the port audio callback to solve this issue
+- Technically, the buffer size value is not parsed, so that setting, through it does exist in the UI, does not do anything
+    - This should be an easier thing to fix because we would just need to parse this value into the users preferences state, like the others
+- Multiplication by zero for some dB values
+    - The mult should not equal zero, so as to preserve the region unaffected in the case that the dial is scaled to a neutral value (force it to be one if its zero)
+
+The user experience can be further improved as well:
+- Flesh out the voices feature
+    - This is something that would require experimentation to determine what good voice sounds should be
+    - Voice values could be read from a configuration file so users could have ultimate tonal freedom
