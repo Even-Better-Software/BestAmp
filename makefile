@@ -29,7 +29,7 @@ DIST = ./dist
 # all: NET_FLAGS += publish
 all: NET_FLAGS += build --configuration Release
 all: BDIR = Release
-all: audio-engine gui app run
+all: audio-engine gui app app-files run
 
 # publish: NET_FLAGS += publish
 publish: NET_FLAGS += build --configuration Publish
@@ -39,7 +39,7 @@ publish: audio-engine gui app publish-files
 debug: NET_FLAGS += build --configuration Debug
 debug: AE_ARGS += debug
 debug: BDIR = Debug
-debug: audio-engine gui app run-debug
+debug: audio-engine gui app app-files run
 
 
 audio-engine:
@@ -50,15 +50,17 @@ gui:
 
 app: audio-engine gui
 > (cd $(APP) && $(NET) $(NET_FLAGS))
+
+app-files: audio-engine gui
 > cp $(AE_DP) $(AE_CU) $(APP)/bin/$(BDIR)/$(NET_VERSION_WIN)/
 > cp $(GUI_WWWROOT) $(APP)/bin/$(BDIR)/$(NET_VERSION_WIN)/ --recursive
 
 
 run:
-> $(APP)/bin/Release/$(NET_VERSION_WIN)/BestAmp.App.exe
+> $(APP)/bin/$(BDIR)/$(NET_VERSION_WIN)/BestAmp.App.exe
 
-run-debug:
-> $(APP)/bin/Debug/$(NET_VERSION_WIN)/BestAmp.App.exe
+# run-debug:
+# > $(APP)/bin/Debug/$(NET_VERSION_WIN)/BestAmp.App.exe
 
 clean:
 > echo "this does nothing rn"
@@ -69,7 +71,7 @@ clean:
 publish-files: $(DIST)
 > cp $(AE_DP) $(AE_CU) $(DIST)/ --recursive
 > cp $(GUI_WWWROOT) $(DIST)/ --recursive
-> cp $(APP)/bin/Release/$(NET_VERSION_WIN)/publish/* $(DIST)/ --recursive
+> cp $(APP)/bin/$(BDIR)/$(NET_VERSION_WIN)/* $(DIST)/ --recursive
 # > cp $(APP)/bin/Release/$(NET_VERSION_WIN)/* $(DIST)/ --recursive
 
 clean-publish-files: $(DIST)
