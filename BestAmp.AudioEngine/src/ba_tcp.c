@@ -54,6 +54,7 @@ processRequest_t processRequest(appInfo_t* app, tcpState_t* tcp,
                 LERROR("portaudio stream was running but could not stopped on update");
                 return BA_ERROR_FATAL;
             }
+            app->streamRunning = 0;
         }
         if (app->streamOpen) {
             err = Pa_CloseStream(app->stream);
@@ -61,6 +62,7 @@ processRequest_t processRequest(appInfo_t* app, tcpState_t* tcp,
                 LERROR("portaudio stream was open but coudl not be closed on update");
                 return BA_ERROR_FATAL;
             }
+            app->streamOpen = 0;
         }
 
         // Create Input/Output stream parameters
