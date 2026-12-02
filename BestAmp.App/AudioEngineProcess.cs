@@ -17,9 +17,17 @@ public static class AudioEngineProcess
         }
 
         Process proc = new();
+#if DEBUG
         proc.StartInfo.UseShellExecute = true;
+#else
+        proc.StartInfo.UseShellExecute = false;
+#endif
         proc.StartInfo.FileName = Config.AudioEnginePath;
+#if DEBUG
         proc.StartInfo.CreateNoWindow = false;
+#else
+        proc.StartInfo.CreateNoWindow = true;
+#endif
         proc.Start();
 
         Console.WriteLine("audio engine spawned successfully");

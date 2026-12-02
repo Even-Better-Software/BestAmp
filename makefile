@@ -26,12 +26,14 @@ DIST = ./dist
 
 
 
-all: NET_FLAGS += publish
+# all: NET_FLAGS += publish
+all: NET_FLAGS += build --configuration Release
 all: BDIR = Release
 all: audio-engine gui app run
 
-publish: NET_FLAGS += publish
-publish: BDIR = Release
+# publish: NET_FLAGS += publish
+publish: NET_FLAGS += build --configuration Publish
+publish: BDIR = Publish
 publish: audio-engine gui app publish-files
 
 debug: NET_FLAGS += build --configuration Debug
